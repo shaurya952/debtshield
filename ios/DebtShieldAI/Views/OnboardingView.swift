@@ -2,8 +2,15 @@ import SwiftUI
 
 /// The front door: a warm landing, then a short, private sign-up.
 ///
-/// Two button-driven steps (never a swipe — that stays accessible with VoiceOver
-/// and Dynamic Type). The sign-up is an **on-device profile**: name and an
+/// The landing and sign-up are button-driven (never a swipe — that stays
+/// accessible with VoiceOver and Dynamic Type). The tour that follows can be
+/// swiped as well, because people reach sideways on a dotted carousel whether
+/// or not it is advertised, but the buttons stay: they are what Switch Control
+/// and Full Keyboard Access can reach, and a first-run screen should show its
+/// next action rather than hide it in a gesture. The dots are the page control
+/// and are adjustable, so VoiceOver can move between steps there too.
+///
+/// The sign-up is an **on-device profile**: name and an
 /// optional email, saved only on this phone. There is no password and no server,
 /// because the whole promise of the app is that nothing leaves the device — so
 /// the sign-up reassures that truthfully rather than pretending to be a cloud
@@ -30,6 +37,7 @@ struct OnboardingView: View {
 
     @State private var stage: Stage
     @State private var tourIndex = 0
+    @State private var showFilm = false
     @State private var name = ""
     @State private var email = ""
     @FocusState private var focused: Field?
@@ -51,6 +59,7 @@ struct OnboardingView: View {
             case .tour: tour
             }
         }
+        .sheet(isPresented: $showFilm) { IntroFilmView() }
         .background(Theme.screenGradient)
         // ContentView tints the TabView, but a fullScreenCover sits outside it,
         // so onboarding's prominent buttons were rendering in the iOS default
@@ -102,6 +111,23 @@ struct OnboardingView: View {
                         .frame(maxWidth: .infinity, minHeight: Theme.minimumTapTarget)
                 }
                 .buttonStyle(.borderedProminent)
+
+                // Offered, never imposed: the film sits under the real action as
+                // a quiet second option, so nobody has to sit through a video to
+                // reach their own numbers.
+                if IntroFilmView.isAvailable {
+                    Button {
+                        showFilm = true
+                    } label: {
+                        Label("Watch how it works · 37s", systemImage: "play.circle")
+                            .font(Theme.Typography.body)
+                            .frame(maxWidth: .infinity, minHeight: Theme.minimumTapTarget)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.brand)
+                    .accessibilityHint("Plays a short film about what the app does")
+                }
             }
             .padding(Theme.Spacing.section)
             .frame(maxWidth: 480)
@@ -193,6 +219,35 @@ struct OnboardingView: View {
         ]
     }
 
+    /// Moving between tour steps. The buttons call these too, so a swipe and a
+    /// tap cannot drift apart, and neither can run past either end.
+    private func advanceStep() {
+        guard tourIndex < tourSteps.count - 1 else { return }
+        withAnimation(reduceMotion ? nil : .easeInOut) { tourIndex += 1 }
+    }
+
+    private func retreatStep() {
+        guard tourIndex > 0 else { return }
+        withAnimation(reduceMotion ? nil : .easeInOut) { tourIndex -= 1 }
+    }
+
+    /// Swipe between steps, in addition to the buttons rather than instead of
+    /// them: a first-run screen should show its next action, not hide it in a
+    /// gesture, and the buttons are what Switch Control and Full Keyboard
+    /// Access can reach. This is for the hand that reaches sideways anyway.
+    private var stepSwipe: some Gesture {
+        DragGesture(minimumDistance: 24)
+            .onEnded { value in
+                // Only a decisively sideways flick. The stage is inside a
+                // ScrollView because at large Dynamic Type sizes the preview,
+                // copy and both buttons do not fit one screen, and vertical
+                // scrolling has to keep working.
+                guard abs(value.translation.width) > abs(value.translation.height) * 1.5
+                else { return }
+                if value.translation.width < 0 { advanceStep() } else { retreatStep() }
+            }
+    }
+
     private var tour: some View {
         let step = tourSteps[tourIndex]
         let isLast = tourIndex == tourSteps.count - 1
@@ -236,17 +291,17 @@ struct OnboardingView: View {
                 .transition(reduceMotion ? .identity : .asymmetric(
                     insertion: .move(edge: .trailing).combined(with: .opacity),
                     removal: .move(edge: .leading).combined(with: .opacity)))
+                // The gaps between preview and copy count as swipeable too,
+                // otherwise the gesture only works on the artwork and the text.
+                .contentShape(Rectangle())
+                .gesture(stepSwipe)
 
                 Spacer(minLength: 0)
 
                 dots
 
                 Button {
-                    if isLast {
-                        onContinue()
-                    } else {
-                        withAnimation(.easeInOut) { tourIndex += 1 }
-                    }
+                    if isLast { onContinue() } else { advanceStep() }
                 } label: {
                     Text(isLast ? "Start using Headroom" : "Next")
                         .font(Theme.Typography.body.weight(.semibold))
@@ -255,8 +310,10 @@ struct OnboardingView: View {
                 .buttonStyle(.borderedProminent)
 
                 Button("Back") {
-                    withAnimation(.easeInOut) {
-                        if tourIndex == 0 { stage = .signUp } else { tourIndex -= 1 }
+                    if tourIndex == 0 {
+                        withAnimation(reduceMotion ? nil : .easeInOut) { stage = .signUp }
+                    } else {
+                        retreatStep()
                     }
                 }
                 .font(Theme.Typography.subheadline)
@@ -281,6 +338,18 @@ struct OnboardingView: View {
         .animation(reduceMotion ? nil : .easeInOut, value: tourIndex)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Step \(tourIndex + 1) of \(tourSteps.count)")
+        // Now that the steps can be swiped, the dots are the control that says
+        // so. Made adjustable, they behave like a page control: VoiceOver
+        // swipes up and down here move between steps, and the value read out
+        // is the step's own title rather than a bare number.
+        .accessibilityValue(tourSteps[tourIndex].title)
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: advanceStep()
+            case .decrement: retreatStep()
+            @unknown default: break
+            }
+        }
     }
 
     private var privacyCard: some View {

@@ -5,6 +5,43 @@ phase/commit references; see Git history for exact timing.
 
 ## Startup-hardening program
 
+### Unreleased — queued for v1.1 (version 1.1, build 15)
+- **The year ahead is a line, not just a number** (#42). `MonteCarloEngine` now
+  records the running balance at the end of every month across all runs and returns
+  a median path with the 25th/75th percentiles around it — a range of outcomes, not
+  a prediction — and the same chart compares staying put against moving. The
+  12-month horizon became a named constant.
+- **Onboarding drew its buttons in iOS blue** (#40). `ContentView` tints the TabView,
+  but onboarding is a `fullScreenCover` and sits outside that hierarchy, so every
+  button on the front door came out system blue instead of Headroom teal.
+- **The tour can be swiped.** The five steps already had dots and Next/Back; people
+  reach sideways on a dotted carousel whether or not it is advertised, so a
+  horizontal flick now moves between steps. The buttons stay — they are what Switch
+  Control and Full Keyboard Access can reach, and a first-run screen should show its
+  next action rather than hide it in a gesture. The gesture only fires on a
+  decisively sideways drag, because the stage scrolls vertically at large Dynamic
+  Type sizes and that has to keep working. The dots became an adjustable
+  accessibility element, so VoiceOver moves between steps there as on a page control,
+  and they read out the step's own title rather than a bare number.
+- **The outlook chart named months it didn't reach.** The axis asked for ticks at
+  1, 4, 8 and 12, but the last one sits exactly on the plot's trailing edge, so its
+  label overhung and Swift Charts dropped it — leaving a line that runs a year above
+  an axis that stopped at month 8. The end labels are now anchored inward, and the
+  ticks are Now / 6mo / 12mo: fewer labels in a narrow plot, and six and twelve are
+  the two horizons the engine actually reports. At accessibility text sizes only the
+  two ends are named, because a middle label cannot fit beside them.
+- **The 37-second film ships inside the app.** "Watch how it works" sits under
+  "Get started" on the first screen and as a card in How It Works — offered twice,
+  imposed nowhere, and the first-run path still goes straight to your own numbers.
+  The film is **bundled, not streamed**: a video that reached out to a server on tap
+  would quietly contradict "nothing leaves your phone", since a request carries an IP
+  address and a timestamp whatever the server does with them. It also plays on a
+  plane and on a metered connection. Re-encoded to HEVC at 900 kbps — 4.2 MB, down
+  from 14.5 MB, at the same 1206×2622 so the on-screen text stays sharp — so it adds
+  4.2 MB to the download. The narration is burned into the picture as
+  captions, so it reads with the sound off. Both entry points disappear if the film
+  is ever absent from a build, rather than opening an apology.
+
 ### Build 14 — pre-submission polish (App Store review candidate)
 - **The front door no longer demands a name.** Both sign-up fields are optional and
   the button reads "Skip for now" when empty. The name only ever greeted you on Home,

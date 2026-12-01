@@ -2,6 +2,8 @@ import SwiftUI
 
 /// Plain-language explanation of what the app does — no formulas, no jargon.
 struct HowItWorksView: View {
+    @State private var showFilm = false
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.section) {
@@ -13,6 +15,14 @@ struct HowItWorksView: View {
                         .font(Theme.Typography.body)
                         .foregroundStyle(Theme.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+
+                // Optional, and never in the way of the words: someone who would
+                // rather read has already read the paragraph above it.
+                if IntroFilmView.isAvailable {
+                    Card {
+                        WatchFilmButton { showFilm = true }
+                    }
                 }
 
                 Card {
@@ -70,6 +80,7 @@ struct HowItWorksView: View {
         .background { AppBackdrop() }
         .navigationTitle("How it works")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showFilm) { IntroFilmView() }
     }
 
     private func sourceRow(_ title: String, _ body: String) -> some View {
