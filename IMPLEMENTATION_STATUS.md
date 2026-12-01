@@ -5,10 +5,10 @@ session with no conversation history, **this file plus `CLAUDE.md` is your
 briefing.** Read both, then the "Files most important to understand" list, before
 touching code. Update this file as work lands._
 
-_Last verified: 2026-10-10 on branch `polish/pre-submit` @ commit `91de1d3`
-(working tree clean). Engine tests: **115 passing, 0 failures**; UI tests:
-**7 passing, 0 failures**. Debug + Release both build clean. Xcode 26.6, iOS 17
-SDK. **Build 14 uploaded to TestFlight** as the App Store review candidate._
+_Last verified: 2026-11-30 on branch `main` @ commit `b82da46` plus uncommitted
+v1.1 work. Engine tests: **123 passing, 0 failures**. Debug + Release both build
+clean. Xcode 26.6, iOS 17 SDK. **v1.0 (build 14) is live on the App Store**;
+the working tree is **v1.1 (build 15)**, not yet uploaded._
 
 ---
 
@@ -255,6 +255,12 @@ the forms render as "not connected" and CSP `form-action` stays `'self'`.
 ---
 
 ## 9. Most recent successful build/test results
+- **2026-11-30:** `scripts/test-engines.sh` → **`** TEST SUCCEEDED **`,
+  **123 tests, 0 failures**. Debug and Release both `** BUILD SUCCEEDED **` with
+  the v1.1 work in the tree (the outlook chart's month axis, the swipeable tour,
+  and the bundled 37-second film). `validate_datasets.py` and `scan_secrets.sh`
+  both clean. Verified on a booted **iPhone 17 Pro** at default and
+  accessibility-large text, light and dark.
 - **2026-08-07:** `scripts/test-engines.sh` → **`** TEST SUCCEEDED **`,
   **61 tests, 0 failures** (MoneyPlan, Situation, MonteCarlo determinism/bounds/
   sensitivity, CostComparisons, FeedbackReport, MonthChange, RetentionState,

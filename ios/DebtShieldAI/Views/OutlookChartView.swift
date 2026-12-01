@@ -31,6 +31,10 @@ struct OutlookChartView: View {
     var there: Series? = nil
     var height: CGFloat = 220
 
+    /// The month labels have to thin out as text grows, or they print on top of
+    /// each other — see `monthTicks`.
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     private struct Point: Identifiable {
         let id = UUID()
         let month: Int
@@ -114,15 +118,46 @@ struct OutlookChartView: View {
         }
     }
 
+    /// Which months get named. Few enough to read, and always including the last
+    /// one — a line that runs a year above an axis that stops at month 8 reads as
+    /// if the year ends early. Six and twelve are also the two horizons the engine
+    /// actually reports, so the labels match the numbers elsewhere in the app.
+    ///
+    /// At accessibility text sizes a middle label cannot fit beside the final one,
+    /// so only the ends are named.
+    private var monthTicks: [Int] {
+        typeSize.isAccessibilitySize
+            ? [1, MonteCarloEngine.horizonMonths]
+            : [1, 6, MonteCarloEngine.horizonMonths]
+    }
+
     @AxisContentBuilder private var xAxis: some AxisContent {
-        AxisMarks(values: [1, 4, 8, 12]) { value in
+        AxisMarks(values: monthTicks) { value in
             AxisGridLine().foregroundStyle(Theme.separator.opacity(0.4))
-            AxisValueLabel {
-                Text(value.as(Int.self) == 1 ? "Now" : "\(value.as(Int.self) ?? 0)mo")
+            // The first and last ticks sit exactly on the plot's edges, so a
+            // centred label overhangs — into the dollar labels on the left, off
+            // the card on the right — and Swift Charts drops it rather than
+            // clipping. Anchoring each end label inward keeps both the start and
+            // the end of the year named, which is the whole point of the axis.
+            AxisValueLabel(anchor: anchor(for: value)) {
+                Text(label(for: value))
                     .font(Theme.Typography.caption)
                     .foregroundStyle(Theme.secondaryText)
             }
         }
+    }
+
+    private func anchor(for value: AxisValue) -> UnitPoint {
+        switch value.as(Int.self) {
+        case 1: return .topLeading
+        case MonteCarloEngine.horizonMonths: return .topTrailing
+        default: return .top
+        }
+    }
+
+    private func label(for value: AxisValue) -> String {
+        guard let month = value.as(Int.self) else { return "" }
+        return month == 1 ? "Now" : "\(month)mo"
     }
 
     @AxisContentBuilder private var yAxis: some AxisContent {
